@@ -1,0 +1,386 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isDeveloperAdmin() {
+      return isSignedIn() &&
+             'email' in request.auth.token &&
+             request.auth.token.email == 'dispenserlady@gmail.com' &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSourceType(t) {
+      return t in ['drawable', 'local_file', 'palette'];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('username' in data) || (data.username is string && data.username.size() <= 40)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 600)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             data.safeModeEnabled is bool &&
+             data.allowAdult18Plus is bool &&
+             data.ageVerified18Plus is bool &&
+             data.devModerationAlertsEnabled is bool &&
+             data.darkThemeMode in ['system', 'light', 'dark'] &&
+             data.hasSeededStarterPins is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBoard(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 200)) &&
+             (!('coverDrawableKey' in data) || (data.coverDrawableKey is string && data.coverDrawableKey.size() <= 80)) &&
+             data.secretBoard is bool &&
+             data.pinCount is int && data.pinCount >= 0 && data.pinCount <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedPin(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.pinId is string && data.pinId.size() >= 1 && data.pinId.size() <= 128 &&
+             data.boardId is string && data.boardId.size() >= 1 && data.boardId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             isValidSourceType(data.imageSourceType) &&
+             data.imageRef is string && data.imageRef.size() >= 1 && data.imageRef.size() <= 300 &&
+             data.aspectRatio is number && data.aspectRatio >= 0.4 && data.aspectRatio <= 2.5 &&
+             data.sensitive is bool &&
+             data.adult18Plus is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPin(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 600)) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 600 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.tags is list && data.tags.size() <= 10 &&
+             (data.tags.size() == 0 || data.tags[0] is string) &&
+             isValidSourceType(data.imageSourceType) &&
+             data.imageRef is string && data.imageRef.size() >= 1 && data.imageRef.size() <= 300 &&
+             (!('accentColorHex' in data) || (data.accentColorHex is string && data.accentColorHex.size() <= 16)) &&
+             data.aspectRatio is number && data.aspectRatio >= 0.4 && data.aspectRatio <= 2.5 &&
+             data.sensitive is bool &&
+             data.adult18Plus is bool &&
+             data.moderationStatus in ['active', 'quarantined', 'removed'] &&
+             data.reportCount is int && data.reportCount >= 0 && data.reportCount <= 100000 &&
+             data.saveCount is int && data.saveCount >= 0 && data.saveCount <= 1000000 &&
+             (!('lastReportedAt' in data) || isValidTimestamp(data.lastReportedAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReport(data) {
+      return data.pinId is string && data.pinId.size() >= 1 && data.pinId.size() <= 128 &&
+             data.pinTitle is string && data.pinTitle.size() >= 1 && data.pinTitle.size() <= 120 &&
+             data.pinAuthorId is string && data.pinAuthorId.size() >= 1 && data.pinAuthorId.size() <= 128 &&
+             isValidSourceType(data.pinImageSourceType) &&
+             data.pinImageRef is string && data.pinImageRef.size() >= 1 && data.pinImageRef.size() <= 300 &&
+             data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.reporterEmail is string && data.reporterEmail.size() <= 160 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 60 &&
+             data.details is string && data.details.size() <= 400 &&
+             data.status in ['pending', 'restored', 'deleted_pin'] &&
+             (!('reviewedByEmail' in data) || (data.reviewedByEmail is string && data.reviewedByEmail.size() <= 160)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidModerationLog(data) {
+      return data.pinId is string && data.pinId.size() >= 1 && data.pinId.size() <= 128 &&
+             data.pinTitle is string && data.pinTitle.size() >= 1 && data.pinTitle.size() <= 120 &&
+             data.action in ['auto_quarantined', 'restored', 'permanently_deleted'] &&
+             data.actorId is string && data.actorId.size() >= 1 && data.actorId.size() <= 128 &&
+             data.actorEmail is string && data.actorEmail.size() <= 160 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 200 &&
+             data.readByDev is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isDeveloperAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isDeveloperAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'safeModeEnabled',
+                         'allowAdult18Plus', 'ageVerified18Plus', 'devModerationAlertsEnabled',
+                         'darkThemeMode', 'hasSeededStarterPins', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'username', 'photoUrl', 'bio',
+                         'safeModeEnabled', 'allowAdult18Plus', 'ageVerified18Plus',
+                         'devModerationAlertsEnabled', 'darkThemeMode', 'hasSeededStarterPins',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'displayName', 'username', 'photoUrl', 'bio',
+                         'safeModeEnabled', 'allowAdult18Plus', 'ageVerified18Plus',
+                         'devModerationAlertsEnabled', 'darkThemeMode', 'hasSeededStarterPins',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /boards/{boardId} {
+        allow get: if isSignedIn() && isValidId(boardId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(boardId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'secretBoard', 'pinCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'coverDrawableKey', 'secretBoard', 'pinCount', 'createdAt', 'updatedAt']) &&
+                         isValidBoard(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(boardId) &&
+                         request.auth.uid == userId &&
+                         isValidBoard(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'coverDrawableKey', 'secretBoard', 'pinCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(boardId) && request.auth.uid == userId;
+      }
+
+      match /saved_pins/{savedPinId} {
+        allow get: if isSignedIn() && isValidId(savedPinId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(savedPinId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'pinId', 'boardId', 'title', 'authorName',
+                           'imageSourceType', 'imageRef', 'aspectRatio',
+                           'sensitive', 'adult18Plus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'pinId', 'boardId', 'title', 'authorName',
+                           'imageSourceType', 'imageRef', 'aspectRatio',
+                           'sensitive', 'adult18Plus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSavedPin(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(savedPinId) &&
+                         request.auth.uid == userId &&
+                         isValidSavedPin(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'boardId', 'title', 'sensitive', 'adult18Plus', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(savedPinId) && request.auth.uid == userId;
+      }
+    }
+
+    match /pins/{pinId} {
+      allow get: if isSignedIn() && isValidId(pinId) && (
+        resource.data.moderationStatus == 'active' ||
+        resource.data.authorId == request.auth.uid ||
+        isDeveloperAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.moderationStatus == 'active' ||
+        resource.data.authorId == request.auth.uid ||
+        isDeveloperAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(pinId) &&
+                       isValidPin(incoming()) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().moderationStatus == 'active' &&
+                       incoming().reportCount == 0 &&
+                       incoming().saveCount == 0 &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'title', 'description', 'category', 'tags',
+                         'imageSourceType', 'imageRef', 'aspectRatio', 'sensitive', 'adult18Plus',
+                         'moderationStatus', 'reportCount', 'saveCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'authorPhotoUrl', 'title', 'description',
+                         'category', 'tags', 'imageSourceType', 'imageRef', 'accentColorHex',
+                         'aspectRatio', 'sensitive', 'adult18Plus', 'moderationStatus',
+                         'reportCount', 'saveCount', 'lastReportedAt', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(pinId) &&
+                       isValidPin(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Tier 1: Developer Admin (dispenserlady@gmail.com, verified) restore / moderate
+                         (
+                           isDeveloperAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'moderationStatus', 'reportCount', 'sensitive', 'adult18Plus', 'updatedAt'
+                           ])
+                         ) ||
+                         // Tier 2: Pin Author editing non-moderation metadata
+                         (
+                           existing().authorId == request.auth.uid &&
+                           existing().moderationStatus != 'removed' &&
+                           incoming().moderationStatus == existing().moderationStatus &&
+                           incoming().reportCount == existing().reportCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'description', 'category', 'tags', 'sensitive', 'adult18Plus', 'updatedAt'
+                           ])
+                         ) ||
+                         // Tier 3: Any signed-in user auto-quarantining an active pin upon reporting
+                         (
+                           existing().moderationStatus == 'active' &&
+                           incoming().moderationStatus == 'quarantined' &&
+                           incoming().reportCount == existing().reportCount + 1 &&
+                           'lastReportedAt' in incoming() &&
+                           isValidTimestamp(incoming().lastReportedAt) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'moderationStatus', 'reportCount', 'lastReportedAt', 'updatedAt'
+                           ])
+                         ) ||
+                         // Tier 4: Save count update on active pins
+                         (
+                           existing().moderationStatus == 'active' &&
+                           (
+                             incoming().saveCount == existing().saveCount + 1 ||
+                             (existing().saveCount > 0 && incoming().saveCount == existing().saveCount - 1)
+                           ) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'saveCount', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isValidId(pinId) && (
+        isDeveloperAdmin() ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+    }
+
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isDeveloperAdmin() ||
+        (isSignedIn() && resource.data.reporterId == request.auth.uid)
+      );
+      allow list: if isDeveloperAdmin() ||
+                     (isSignedIn() && resource.data.reporterId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll([
+                         'pinId', 'pinTitle', 'pinAuthorId', 'pinImageSourceType', 'pinImageRef',
+                         'reporterId', 'reporterEmail', 'reason', 'details', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'pinId', 'pinTitle', 'pinAuthorId', 'pinImageSourceType', 'pinImageRef',
+                         'reporterId', 'reporterEmail', 'reason', 'details', 'status',
+                         'reviewedByEmail', 'createdAt', 'updatedAt'
+                       ]) &&
+                       exists(/databases/$(database)/documents/pins/$(incoming().pinId));
+
+      allow update: if isDeveloperAdmin() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().pinId == existing().pinId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'pending' &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'reviewedByEmail', 'updatedAt'
+                       ]);
+
+      allow delete: if isDeveloperAdmin() && isValidId(reportId);
+    }
+
+    match /moderation_logs/{logId} {
+      allow get: if isDeveloperAdmin() && isValidId(logId);
+      allow list: if isDeveloperAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       isValidModerationLog(incoming()) &&
+                       incoming().actorId == request.auth.uid &&
+                       (incoming().action == 'auto_quarantined' || isDeveloperAdmin()) &&
+                       incoming().keys().hasAll([
+                         'pinId', 'pinTitle', 'action', 'actorId', 'actorEmail',
+                         'reason', 'readByDev', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'pinId', 'pinTitle', 'action', 'actorId', 'actorEmail',
+                         'reason', 'readByDev', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isDeveloperAdmin() &&
+                       isValidId(logId) &&
+                       isValidModerationLog(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'readByDev', 'updatedAt'
+                       ]);
+
+      allow delete: if isDeveloperAdmin() && isValidId(logId);
+    }
+  }
+}

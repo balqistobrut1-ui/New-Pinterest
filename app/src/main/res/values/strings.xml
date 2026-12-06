@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">PinVault</string>
+    <string name="tagline">Personal Media Gallery</string>
+    <string name="search_hint">Search titles, paths, or collections…</string>
+    <string name="add_media">Add media</string>
+    <string name="pick_local_photo">Pick Local Photo</string>
+    <string name="add_remote_url">Add Image URL</string>
+    <string name="empty_gallery_title">Your vault is empty</string>
+    <string name="empty_gallery_subtitle">Pick photos from your device or add self-hosted image URLs to build your masonry gallery.</string>
+    <string name="back">Back</string>
+    <string name="favorite">Favorite</string>
+    <string name="delete">Delete</string>
+    <string name="reset_zoom">Reset zoom</string>
+    <string name="details">Details</string>
+</resources>

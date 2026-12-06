@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and per-account safety/moderation preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "username": { "type": "string", "description": "Handle shown on pins and profile." },
+        "photoUrl": { "type": "string", "description": "Google profile photo URL." },
+        "bio": { "type": "string", "description": "Short user bio." },
+        "safeModeEnabled": { "type": "boolean", "description": "Default true. Blurs sensitive pins when ON." },
+        "allowAdult18Plus": { "type": "boolean", "description": "Default false. Allows viewing 18+ rated pins." },
+        "ageVerified18Plus": { "type": "boolean", "description": "Whether user confirmed 18+ verification." },
+        "devModerationAlertsEnabled": { "type": "boolean", "description": "Toggle for developer moderation alert logs." },
+        "darkThemeMode": { "type": "string", "enum": ["system", "light", "dark"] },
+        "hasSeededStarterPins": { "type": "boolean", "description": "Tracks starter catalog initialization." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "safeModeEnabled",
+        "allowAdult18Plus",
+        "ageVerified18Plus",
+        "devModerationAlertsEnabled",
+        "darkThemeMode",
+        "hasSeededStarterPins",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Board": {
+      "title": "Board",
+      "description": "User-owned Pinterest-style collection board.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "coverDrawableKey": { "type": "string" },
+        "secretBoard": { "type": "boolean" },
+        "pinCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "secretBoard", "pinCount", "createdAt", "updatedAt"]
+    },
+    "SavedPin": {
+      "title": "SavedPin",
+      "description": "Reference to a pin saved inside a user's board.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pinId": { "type": "string" },
+        "boardId": { "type": "string" },
+        "title": { "type": "string" },
+        "authorName": { "type": "string" },
+        "imageSourceType": { "type": "string", "enum": ["drawable", "local_file", "palette"] },
+        "imageRef": { "type": "string" },
+        "aspectRatio": { "type": "number" },
+        "sensitive": { "type": "boolean" },
+        "adult18Plus": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "pinId",
+        "boardId",
+        "title",
+        "authorName",
+        "imageSourceType",
+        "imageRef",
+        "aspectRatio",
+        "sensitive",
+        "adult18Plus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Pin": {
+      "title": "Pin",
+      "description": "Visual inspiration pin in the shared gallery.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "tags": { "type": "array" },
+        "imageSourceType": { "type": "string", "enum": ["drawable", "local_file", "palette"] },
+        "imageRef": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "aspectRatio": { "type": "number" },
+        "sensitive": { "type": "boolean" },
+        "adult18Plus": { "type": "boolean" },
+        "moderationStatus": { "type": "string", "enum": ["active", "quarantined", "removed"] },
+        "reportCount": { "type": "integer" },
+        "saveCount": { "type": "integer" },
+        "lastReportedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "title",
+        "description",
+        "category",
+        "tags",
+        "imageSourceType",
+        "imageRef",
+        "aspectRatio",
+        "sensitive",
+        "adult18Plus",
+        "moderationStatus",
+        "reportCount",
+        "saveCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PinReport": {
+      "title": "PinReport",
+      "description": "User-submitted report on a pin triggering auto-quarantine.",
+      "type": "object",
+      "properties": {
+        "pinId": { "type": "string" },
+        "pinTitle": { "type": "string" },
+        "pinAuthorId": { "type": "string" },
+        "pinImageSourceType": { "type": "string", "enum": ["drawable", "local_file", "palette"] },
+        "pinImageRef": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "reporterEmail": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "restored", "deleted_pin"] },
+        "reviewedByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "pinId",
+        "pinTitle",
+        "pinAuthorId",
+        "pinImageSourceType",
+        "pinImageRef",
+        "reporterId",
+        "reporterEmail",
+        "reason",
+        "details",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ModerationLog": {
+      "title": "ModerationLog",
+      "description": "Developer-only moderation audit log entries.",
+      "type": "object",
+      "properties": {
+        "pinId": { "type": "string" },
+        "pinTitle": { "type": "string" },
+        "action": { "type": "string", "enum": ["auto_quarantined", "restored", "permanently_deleted"] },
+        "actorId": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "reason": { "type": "string" },
+        "readByDev": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "pinId",
+        "pinTitle",
+        "action",
+        "actorId",
+        "actorEmail",
+        "reason",
+        "readByDev",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile and Safe Mode / 18+ preferences."
+    },
+    "/users/{userId}/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/Board" },
+      "description": "User's Pinterest-style boards."
+    },
+    "/users/{userId}/saved_pins/{savedPinId}": {
+      "schema": { "$ref": "#/entities/SavedPin" },
+      "description": "Saved pins inside user boards."
+    },
+    "/pins/{pinId}": {
+      "schema": { "$ref": "#/entities/Pin" },
+      "description": "Visual inspiration pins with moderation status."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/PinReport" },
+      "description": "Abuse reports triggering auto-quarantine and developer moderation."
+    },
+    "/moderation_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ModerationLog" },
+      "description": "Developer-only moderation audit logs."
+    }
+  }
+}

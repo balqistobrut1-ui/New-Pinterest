@@ -1,0 +1,6 @@
+{
+  "name": "PinVault",
+  "description": "Personal offline-first masonry media gallery powered by Room, Coil, and Jetpack Compose.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
